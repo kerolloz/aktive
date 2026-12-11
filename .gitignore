@@ -1,6 +1,4 @@
 node_modules/
-.deta/
 
 .env
-.space
 package-lock.json

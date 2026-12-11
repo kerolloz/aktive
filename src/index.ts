@@ -5,7 +5,6 @@ import {
   validatorCompiler,
   type ZodTypeProvider,
 } from 'fastify-type-provider-zod';
-import { ZodError } from 'zod';
 import { getOrdinalRank } from './rank';
 import { registerSwagger } from './swagger';
 import { aktiveRequestSchema, rankResponse } from './types';
@@ -18,13 +17,6 @@ app.setSerializerCompiler(serializerCompiler);
 
 // Register Swagger documentation
 registerSwagger(app);
-
-// Global error handler for Zod validation errors
-app.setErrorHandler((error, _, reply) =>
-  error instanceof ZodError
-    ? reply.status(400).send({ message: 'Bad Request', error: error.issues })
-    : reply.send(error),
-);
 
 // Redirect root to repository
 app.get('/', async (_, reply) =>
@@ -68,27 +60,21 @@ app.after(() => {
         request.query;
 
       const userRank = await getOrdinalRank(username, country);
-      if (!userRank) {
-        return reply.status(400).send({
-          statusCode: 400,
-          error: 'Bad Request',
-          message:
-            'Username not found. Please check your username and country here https://commits.top',
-        });
-      }
-
+      // Not found is still a badge, so a README shows it instead of a broken image. It is cached
+      // for less time, so it updates soon after the user appears on committers.top.
       const badge = makeBadge({
         style,
         label,
         labelColor,
-        color,
-        message: `${rnkPrefix}${userRank}${rnkSuffix}`,
+        ...(userRank
+          ? { color, message: `${rnkPrefix}${userRank}${rnkSuffix}` }
+          : { color: 'lightgrey', message: 'user not found' }),
       });
 
       return reply
         .headers({
           'Content-Type': 'image/svg+xml',
-          'Cache-Control': 'max-age=86400', // 1 day cache
+          'Cache-Control': `public, max-age=${userRank ? 86400 : 3600}`,
         })
         .send(badge);
     },

@@ -2,7 +2,8 @@
 const RANKS_URL = 'https://committers.top/rank_only.json';
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
-type Ranks = Record<string, { user?: string[] }>;
+/** Country → its users' logins, lowercased, in rank order. */
+type Ranks = Map<string, string[]>;
 
 let cache: { ranks: Ranks; fetchedAt: number } | null = null;
 let pending: Promise<Ranks> | null = null;
@@ -20,7 +21,16 @@ function getOrdinalSuffix(n: number): string {
 async function fetchRanks(): Promise<Ranks> {
   const response = await fetch(RANKS_URL);
   if (!response.ok) throw new Error(`${RANKS_URL} returned ${response.status}`);
-  const ranks = (await response.json()) as Ranks;
+  const data = (await response.json()) as Record<string, { user?: string[] }>;
+  // Keep only what lookups need: the file also has org and public/private lists.
+  const ranks: Ranks = new Map();
+  for (const [country, { user }] of Object.entries(data)) {
+    if (user)
+      ranks.set(
+        country,
+        user.map((login) => login.toLowerCase()),
+      );
+  }
   cache = { ranks, fetchedAt: Date.now() };
   return ranks;
 }
@@ -49,11 +59,8 @@ async function getRanks(): Promise<Ranks> {
  */
 export async function getOrdinalRank(username: string, country: string) {
   try {
-    const users = (await getRanks())[country.toLowerCase()]?.user;
-    if (!users) return null;
-
-    const login = username.toLowerCase();
-    const index = users.findIndex((u) => u.toLowerCase() === login);
+    const users = (await getRanks()).get(country.toLowerCase());
+    const index = users?.indexOf(username.toLowerCase()) ?? -1;
     return index === -1 ? null : getOrdinalSuffix(index + 1);
   } catch (error) {
     console.error('Error fetching rank:', error);
