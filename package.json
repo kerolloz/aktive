@@ -5,7 +5,8 @@
   "scripts": {
     "start": "bun .",
     "dev": "bun --watch .",
-    "lint": "biome ci ."
+    "lint": "biome ci .",
+    "typecheck": "tsc --noEmit"
   },
   "keywords": [],
   "author": "Kerollos Magdy <contact@kerolloz.dev>",
@@ -18,18 +19,18 @@
     "url": "https://github.com/kerolloz/aktive/issues"
   },
   "homepage": "https://github.com/kerolloz/aktive#readme",
-  "description": "",
+  "description": "Aktive is a simple web service. It returns a badge (or JSON) that shows your rank among other GitHub users from your country according to your GitHub contributions.",
   "dependencies": {
     "@fastify/swagger": "^9.7.0",
     "@fastify/swagger-ui": "^5.2.5",
     "badge-maker": "^5.0.2",
-    "fastify": "^5.8.2",
-    "fastify-type-provider-zod": "^6.1.0",
-    "zod": "^4.3.6"
+    "fastify": "^5.12.8",
+    "fastify-type-provider-zod": "^7.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.4.7",
-    "@types/bun": "latest",
+    "@biomejs/biome": "^2.6.10",
+    "@types/bun": "^1.4.5",
     "typescript": "^5.9.3"
   }
 }
